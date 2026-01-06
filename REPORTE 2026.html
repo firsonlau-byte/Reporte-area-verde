@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte Áreas Verdes 2026</title>
+    <!-- Librería para la firma digital -->
+    <script src="cdn.jsdelivr.net"></script>
+    <style>
+        :root { --primary: #2e7d32; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); padding: 15px; }
+        .form-container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); text-align: center; margin-bottom: 25px; }
+        .section { border: 1px solid #e0e0e0; padding: 20px; margin-bottom: 20px; border-radius: 8px; background: #fafafa; }
+        label { display: block; margin-top: 15px; font-weight: 600; color: #333; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; margin-top: 10px; transition: 0.3s; font-weight: bold; }
+        .btn:hover { background: #1b5e20; }
+        .btn-add { background: #1976d2; margin-bottom: 20px; }
+        #signature-pad { border: 2px solid #333; width: 100%; height: 200px; background: #fff; margin-top: 10px; border-radius: 4px; }
+        .gps-info { font-size: 0.85em; color: #2e7d32; margin-top: 5px; font-weight: bold; }
+        .fuel-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        small { color: #666; display: block; margin-top: 2px; }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Reporte de Mantenimiento de Áreas Verdes</h2>
+    
+    <!-- Configuración para recibir correos a tu cuenta -->
+    <form action="formsubmit.co" method="POST" id="reporteForm" enctype="multipart/form-data">
+        
+        <!-- Configuraciones ocultas de FormSubmit -->
+        <input type="hidden" name="_subject" value="Nuevo Reporte de Áreas Verdes">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="false">
+
+        <!-- BLOQUE 1: DATOS GENERALES -->
+        <div class="section">
+            <label>Fecha del Reporte:</label>
+            <input type="date" name="fecha_reporte" required>
+
+            <label>Nombre del Responsable:</label>
+            <input type="text" name="nombre_responsable" placeholder="Escriba su nombre completo" required>
+        </div>
+
+        <!-- BLOQUE 2: ACTIVIDADES (DINÁMICO) -->
+        <div id="actividades-container">
+            <div class="section activity-block">
+                <h3 style="color: #1976d2; border-bottom: 2px solid #1976d2;">Actividad Desarrollada</h3>
+                
+                <label>Nombre de la Actividad:</label>
+                <input type="text" name="actividad_nombre[]" placeholder="Ej: Poda de césped" required>
+
+                <div class="fuel-grid">
+                    <div>
+                        <label>Personal AV:</label>
+                        <input type="number" name="personal_areas_verdes[]" placeholder="Cant.">
+                    </div>
+                    <div>
+                        <label>Personal INPE:</label>
+                        <input type="number" name="personal_inpe[]" placeholder="Cant.">
+                    </div>
+                </div>
+
+                <label>Equipos y Materiales:</label>
+                <textarea name="equipos_materiales[]" rows="2" placeholder="Detalle las herramientas usadas"></textarea>
+
+                <label>Insumos / Combustible:</label>
+                <div class="fuel-grid">
+                    <div>
+                        <small>Gasolina (Gal)</small>
+                        <input type="number" step="0.01" name="gasolina_galones[]">
+                    </div>
+                    <div>
+                        <small>Petróleo (Gal)</small>
+                        <input type="number" step="0.01" name="petroleo_galones[]">
+                    </div>
+                    <div>
+                        <small>Aceite 2T (Und)</small>
+                        <input type="number" name="aceite_unidades[]">
+                    </div>
+                </div>
+
+                <label>Lugar de la Actividad:</label>
+                <input type="text" name="lugar_exacto[]" placeholder="Ej: Parque Central Sector B">
+
+                <label>Ubicación GPS (Presione al estar en el sitio):</label>
+                <button type="button" class="btn" onclick="obtenerGPS(this)">📍 Capturar Coordenadas</button>
+                <input type="hidden" name="coordenadas_gps[]" class="gps-input">
+                <p class="gps-info">Ubicación no capturada</p>
+
+                <label>Evidencias Fotográficas:</label>
+                <input type="file" name="fotos_actividad[]" accept="image/*" multiple class="file-input">
+                <small>Puede seleccionar varias fotos. Máximo total 5MB por envío.</small>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-add" onclick="agregarActividad()">+ Añadir Otra Actividad</button>
+
+        <!-- BLOQUE 3: OBSERVACIONES -->
+        <div class="section">
+            <label>Observaciones Adicionales:</label>
+            <textarea name="observaciones_generales" rows="3" placeholder="Notas sobre incidentes o requerimientos"></textarea>
+        </div>
+
+        <!-- BLOQUE 4: FIRMA -->
+        <div class="section">
+            <label>Firma del Responsable:</label>
+            <canvas id="signature-pad"></canvas>
+            <input type="hidden" name="firma_responsable" id="firma_input">
+            <button type="button" onclick="signaturePad.clear()" class="btn" style="background:#d32f2f">Borrar Firma</button>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; font-size: 1.1em; background: #2e7d32; height: 60px;">ENVIAR REPORTE A CORREO</button>
+    </form>
+</div>
+
+<script>
+    // Configuración de la firma
+    const canvas = document.getElementById('signature-pad');
+    const signaturePad = new SignaturePad(canvas);
+
+    // Ajustar el tamaño del canvas de la firma
+    function resizeCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+        signaturePad.clear();
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Función GPS
+    function obtenerGPS(btn) {
+        const info = btn.nextElementSibling.nextElementSibling;
+        const input = btn.nextElementSibling;
+        
+        if (navigator.geolocation) {
+            info.innerText = "Buscando satélites...";
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const coords = `Lat: ${pos.coords.latitude}, Lon: ${pos.coords.longitude}`;
+                input.value = coords;
+                info.innerText = "✅ Ubicación: " + coords;
+            }, (error) => {
+                info.innerText = "❌ Error: Activa el GPS de tu celular.";
+            });
+        } else {
+            info.innerText = "GPS no compatible.";
+        }
+    }
+
+    // Agregar más bloques de actividad
+    function agregarActividad() {
+        const container = document.getElementById('actividades-container');
+        const original = container.querySelector('.activity-block');
+        const clone = original.cloneNode(true);
+        
+        // Limpiar los valores del clon
+        clone.querySelectorAll('input, textarea').forEach(el => el.value = '');
+        clone.querySelector('.gps-info').innerText = 'Ubicación no capturada';
+        
+        container.appendChild(clone);
+    }
+
+    // Validación antes de enviar
+    document.getElementById('reporteForm').onsubmit = function(e) {
+        if (signaturePad.isEmpty()) {
+            alert("La firma es obligatoria para enviar el reporte.");
+            return false;
+        }
+        // Convertir firma a imagen para enviarla
+        document.getElementById('firma_input').value = signaturePad.toDataURL();
+    };
+
+    // Validar peso de fotos (máximo 5MB total para FormSubmit gratuito)
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('file-input')) {
+            let totalSize = 0;
+            for (let file of e.target.files) {
+                totalSize += file.size;
+            }
+            if (totalSize > 5242880) { // 5MB
+                alert("Las fotos son muy pesadas. Por favor seleccione menos fotos o reduzca la calidad.");
+                e.target.value = "";
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
